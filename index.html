@@ -336,6 +336,63 @@
     return div;
   }
 
+  /* ---------- historial de la conversación ----------
+     Solo en memoria, durante esta visita: cada intercambio guarda el
+     mensaje del usuario y la respuesta de Jarvis (también las de las
+     funciones fijas), en el orden en que se enviaron. Al preguntar a
+     la IA se le pasan los últimos 10 mensajes anteriores, sin repetir
+     el mensaje actual, para que responda con contexto y no a ciegas. */
+  var conversation = [];
+  var HISTORY_LIMIT = 10;
+  var HISTORY_MAX_CHARS = 4000;
+  function capHistoryText(text){
+    text = String(text || "").trim();
+    return text.length > HISTORY_MAX_CHARS ? text.slice(0, HISTORY_MAX_CHARS) : text;
+  }
+  function pruneConversation(){
+    while(conversation.length > 60){
+      var idx = -1;
+      for(var i = 0; i < conversation.length; i++){
+        if(conversation[i].assistant){ idx = i; break; }
+      }
+      if(idx === -1) break;
+      conversation.splice(idx, 1);
+    }
+  }
+  function beginExchange(userText){
+    var exchange = { user: userText, assistant: null };
+    conversation.push(exchange);
+    pruneConversation();
+    return exchange;
+  }
+  function completeExchange(exchange, assistantText){
+    if(exchange) exchange.assistant = assistantText;
+  }
+  /* Avisos de Jarvis fuera de un intercambio (fin de temporizador…):
+     entran en el historial para que la IA sepa que ocurrieron. */
+  function recordAssistantNotice(text){
+    conversation.push({ user: "", assistant: text });
+    pruneConversation();
+  }
+  function historyPayload(exclude){
+    var flat = [];
+    conversation.forEach(function(exchange){
+      if(exchange === exclude) return;
+      if(exchange.user) flat.push({ role: "user", content: capHistoryText(exchange.user) });
+      if(exchange.assistant) flat.push({ role: "assistant", content: capHistoryText(exchange.assistant) });
+    });
+    /* Si un intercambio anterior quedó sin respuesta (error de la IA o
+       aún en curso), pueden quedar dos mensajes seguidos del mismo
+       rol: se unen en uno para que el historial alterne bien. */
+    var merged = [];
+    flat.forEach(function(m){
+      var last = merged[merged.length - 1];
+      if(last && last.role === m.role) last.content = capHistoryText(last.content + "\n" + m.content);
+      else merged.push({ role: m.role, content: m.content });
+    });
+    return merged.slice(-HISTORY_LIMIT);
+  }
+
   /* ---------- voz: hablar ---------- */
   var synth = window.speechSynthesis || null;
   function pickVoice(){
@@ -563,7 +620,7 @@
         cancelTimer(true);
         beep();
         var msg = timerWhat ? ("Recordatorio: " + timerWhat + ".") : "Se ha acabado el temporizador.";
-        addMsg(msg,"jarvis"); speak(msg);
+        addMsg(msg,"jarvis"); recordAssistantNotice(msg); speak(msg);
       }
     },250);
   }
@@ -575,6 +632,7 @@
   document.getElementById("timerCancel").addEventListener("click",function(){
     cancelTimer(true);
     addMsg("Temporizador cancelado.","jarvis");
+    recordAssistantNotice("Temporizador cancelado.");
   });
 
   /* ---------- cerebro local ---------- */
@@ -717,14 +775,16 @@
   /* ---------- enviar ---------- */
   var AI_URL = "https://jarvis-web-ia-omega.vercel.app/api/chat";
   var aiBusy = false;
-  function askAI(text, typing){
+  function askAI(text, typing, exchange){
     aiBusy = true;
     var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var timeoutId = controller ? setTimeout(function(){ controller.abort(); }, 60000) : null;
     fetch(AI_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text }),
+      /* El historial son los últimos 10 mensajes anteriores; el actual
+         va solo en "message", sin duplicarse dentro del historial. */
+      body: JSON.stringify({ message: text, history: historyPayload(exchange) }),
       signal: controller ? controller.signal : undefined
     }).then(function(res){
       if(timeoutId) clearTimeout(timeoutId);
@@ -739,12 +799,16 @@
       typing.remove();
       var reply = data && typeof data.reply === "string" ? data.reply.trim() : "";
       if(!reply) throw new Error("respuesta vacía");
+      completeExchange(exchange, reply);
       addMsg(reply,"jarvis");
       setState("espera","En espera");
       speakBrowser(reply);
     }).catch(function(err){
       aiBusy = false;
       typing.remove();
+      /* El aviso de error no se guarda como respuesta en el historial
+         (no es algo que la IA haya dicho); la pregunta sí queda, para
+         que un «¿y eso?» posterior conserve su contexto. */
       var notice = (err && err.status === 429)
         ? "La IA ha alcanzado su límite de uso por ahora. Espera un poco y vuelve a preguntarme; mientras tanto sigo pudiendo decirte la hora, poner temporizadores y hacer cuentas."
         : "La IA no está disponible ahora mismo. Vuelve a intentarlo en un momento; mientras tanto sigo pudiendo decirte la hora, poner temporizadores y hacer cuentas.";
@@ -756,6 +820,7 @@
   function send(text){
     ensureAudio();
     addMsg(text,"me");
+    var exchange = beginExchange(text);
     input.value = "";
     setState("pensando","Pensando");
     var reply = brain(text);
@@ -764,6 +829,7 @@
       typingFixed.classList.add("typing");
       setTimeout(function(){
         typingFixed.remove();
+        completeExchange(exchange, reply);
         addMsg(reply,"jarvis");
         setState("espera","En espera");
         speak(reply);
@@ -771,13 +837,15 @@
       return;
     }
     if(aiBusy){
-      addMsg("Un momento, estoy terminando de responder a lo anterior.","jarvis");
+      var busyMsg = "Un momento, estoy terminando de responder a lo anterior.";
+      completeExchange(exchange, busyMsg);
+      addMsg(busyMsg,"jarvis");
       setState("espera","En espera");
       return;
     }
     var typing = addMsg("Pensando…","jarvis");
     typing.classList.add("typing");
-    askAI(text, typing);
+    askAI(text, typing, exchange);
   }
   form.addEventListener("submit",function(ev){
     ev.preventDefault();
