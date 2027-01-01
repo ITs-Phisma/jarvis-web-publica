@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="robots" content="index, follow" />
+<meta name="description" content="Jarvis de Phisma, asistente web en español con IA integrada: pregúntale lo que sea, llámale por voz o pídele la hora, temporizadores, recordatorios y cuentas, con respuesta por voz." />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://jarvis-web-ia-omega.vercel.app; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests" />
+<meta name="copyright" content="© 2027 Phisma. Todos los derechos reservados." />
+<link rel="icon" href="data:," />
+<title>Jarvis de Phisma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#07090d;
+    --bg2:#0b0e14;
+    --panel:rgba(255,138,30,.045);
+    --panel2:rgba(255,255,255,.03);
+    --line:rgba(255,150,50,.28);
+    --line-soft:rgba(255,150,50,.14);
+    --orange:#ff8a1e;
+    --amber:#ffb347;
+    --pale:#ffd9a8;
+    --text:#f5ede2;
+    --muted:#b8a894;
+    --dim:#8a7d6b;
+    --ok:#7ee2a0;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 520px at 18% -8%, rgba(255,122,0,.16), transparent 60%),
+      radial-gradient(700px 500px at 95% 10%, rgba(255,170,60,.08), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 40%);
+    color:var(--text);
+    font-family:"Rajdhani",system-ui,sans-serif;
+    font-size:18px;
+    line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    min-height:100vh;
+  }
+  /* faint hologram grid */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      linear-gradient(rgba(255,150,50,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,150,50,.035) 1px,transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 100%);
+    -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 100%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18px 56px}
+  button,input{font:inherit}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input{-webkit-user-select:text;user-select:text}
+  button{min-height:44px;cursor:pointer}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+  /* ---------- header ---------- */
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:20px}
+  .hello{margin:0;font-family:"Orbitron",sans-serif;font-weight:900;font-size:clamp(30px,5.4vw,52px);letter-spacing:.04em;line-height:1.05}
+  .hello .dot{color:var(--orange)}
+  .sub{margin:8px 0 0;color:var(--muted);font-size:19px;font-weight:500;max-width:34em}
+  .sub strong{color:var(--pale);font-weight:700}
+  .clockbox{text-align:right;font-family:"Share Tech Mono",monospace}
+  .clock{font-size:clamp(30px,4.5vw,44px);color:var(--amber);line-height:1;text-shadow:0 0 22px rgba(255,150,50,.45)}
+  .date{color:var(--muted);font-size:15px;margin-top:6px;text-transform:capitalize}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:stretch}
+  .panel{
+    background:linear-gradient(160deg,var(--panel),var(--panel2));
+    border:1px solid var(--line-soft);
+    border-radius:var(--radius);
+    position:relative;
+  }
+  .panel::before,.panel::after{content:"";position:absolute;width:18px;height:18px;border-color:var(--orange);border-style:solid;opacity:.85;pointer-events:none}
+  .panel::before{top:-1px;left:-1px;border-width:2px 0 0 2px;border-top-left-radius:var(--radius)}
+  .panel::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;border-bottom-right-radius:var(--radius)}
+
+  /* ---------- core ---------- */
+  .core-panel{display:flex;flex-direction:column;align-items:center;padding:26px 20px 22px;overflow:hidden}
+  .core-wrap{position:relative;width:min(300px,72vw);aspect-ratio:1}
+  .core-wrap svg{width:100%;height:100%;display:block;overflow:visible}
+  .ring{transform-origin:50% 50%}
+  .spin-slow{animation:spin 46s linear infinite}
+  .spin-rev{animation:spinrev 64s linear infinite}
+  .spin-mid{animation:spin 28s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spinrev{to{transform:rotate(-360deg)}}
+  .core-center{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;
+  }
+  .core-name{font-family:"Orbitron",sans-serif;font-weight:900;letter-spacing:.34em;text-indent:.34em;font-size:21px;color:#fff;text-shadow:0 0 18px rgba(255,150,50,.8)}
+  .core-state{font-family:"Share Tech Mono",monospace;font-size:13px;letter-spacing:.22em;text-indent:.22em;color:var(--amber);text-transform:uppercase}
+  .pulse{animation:pulse 3.2s ease-in-out infinite;transform-origin:50% 50%}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  body[data-state="escuchando"] .spin-mid{animation-duration:5s}
+  body[data-state="escuchando"] .core-state{color:#fff}
+  body[data-state="hablando"] .pulse{animation-duration:.7s}
+
+  .status-rows{width:100%;margin-top:20px;display:grid;gap:8px}
+  .srow{display:flex;justify-content:space-between;gap:12px;padding:9px 13px;border:1px solid var(--line-soft);border-radius:10px;background:rgba(0,0,0,.28);font-size:16px}
+  .srow .k{color:var(--dim);font-family:"Share Tech Mono",monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding-top:2px}
+  .srow .v{font-weight:600;color:var(--pale);text-align:right}
+  .dotok{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);margin-right:7px;vertical-align:1px}
+
+  .timer-box{display:none;width:100%;margin-top:14px;text-align:center;border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,122,0,.07)}
+  .timer-box.on{display:block}
+  .timer-label{font-family:"Share Tech Mono",monospace;font-size:13px;letter-spacing:.2em;color:var(--amber);text-transform:uppercase}
+  .timer-time{font-family:"Orbitron",sans-serif;font-weight:700;font-size:44px;line-height:1.15;color:#fff;text-shadow:0 0 24px rgba(255,150,50,.6)}
+  .timer-note{color:var(--muted);font-size:16px}
+  .ghost-btn{background:transparent;border:1px solid var(--line);color:var(--pale);border-radius:10px;padding:8px 18px;font-weight:600;margin-top:10px}
+  .ghost-btn:active{background:rgba(255,138,30,.15)}
+
+  /* ---------- chat ---------- */
+  .chat-panel{display:flex;flex-direction:column;min-height:560px;overflow:hidden}
+  .chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line-soft)}
+  .chat-title{font-family:"Share Tech Mono",monospace;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}
+  .voice-toggle{display:flex;align-items:center;gap:9px;background:rgba(0,0,0,.3);border:1px solid var(--line-soft);color:var(--pale);border-radius:999px;padding:7px 14px 7px 10px;font-weight:600;font-size:16px}
+  .voice-toggle .pill{width:38px;height:21px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;flex:none;transition:background .2s}
+  .voice-toggle .pill::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#cfc4b2;transition:transform .2s,background .2s}
+  .voice-toggle[aria-pressed="true"] .pill{background:var(--orange)}
+  .voice-toggle[aria-pressed="true"] .pill::after{transform:translateX(17px);background:#fff}
+
+  .msgs{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:62vh;scrollbar-width:thin;scrollbar-color:rgba(255,150,50,.4) transparent}
+  .msg{max-width:86%;padding:11px 15px;border-radius:16px;font-size:18px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+  .msg.jarvis{align-self:flex-start;background:rgba(255,138,30,.1);border:1px solid var(--line-soft);border-bottom-left-radius:5px}
+  .msg.jarvis .who{display:block;font-family:"Share Tech Mono",monospace;font-size:12px;letter-spacing:.2em;color:var(--orange);margin-bottom:4px}
+  .msg.me{align-self:flex-end;background:linear-gradient(150deg,#ff9a2e,#f06f00);color:#1d1000;font-weight:600;border-bottom-right-radius:5px}
+  .msg.typing{color:var(--amber);font-family:"Share Tech Mono",monospace;font-size:15px;letter-spacing:.15em}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 14px}
+  .chip{background:rgba(0,0,0,.32);border:1px solid var(--line-soft);color:var(--pale);border-radius:999px;padding:8px 15px;font-size:16px;font-weight:600;min-height:40px}
+  .chip:active,.chip:hover{border-color:var(--orange);background:rgba(255,138,30,.14)}
+
+  .composer{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line-soft);background:rgba(0,0,0,.35)}
+  .composer input{
+    flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line-soft);border-radius:13px;
+    color:var(--text);padding:12px 15px;font-size:18px;min-height:50px;
+  }
+  .composer input::placeholder{color:var(--dim)}
+  .icon-btn{
+    flex:none;width:52px;height:52px;border-radius:13px;border:1px solid var(--line);
+    background:rgba(255,138,30,.1);color:var(--amber);display:grid;place-items:center;padding:0;
+  }
+  .icon-btn svg{width:24px;height:24px}
+  .icon-btn.send{background:linear-gradient(150deg,#ffa03a,#f06f00);color:#1d1000;border-color:transparent}
+  .icon-btn.listening{background:var(--orange);color:#1d1000;animation:micpulse 1s ease-in-out infinite}
+  .icon-btn:disabled{opacity:.38;cursor:not-allowed}
+  @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,30,.55)}50%{box-shadow:0 0 0 11px rgba(255,138,30,0)}}
+  .mic-note{display:none;padding:0 18px 12px;color:var(--muted);font-size:15px}
+  .mic-note.on{display:block}
+
+  /* ---------- llamada por voz ---------- */
+  .call-btn{
+    width:100%;margin-top:14px;display:flex;align-items:center;justify-content:center;gap:10px;
+    background:linear-gradient(150deg,#ffa03a,#f06f00);color:#1d1000;border:1px solid transparent;
+    border-radius:13px;padding:13px 18px;font-weight:700;font-size:19px;min-height:54px;
+  }
+  .call-btn svg{width:23px;height:23px;flex:none}
+  .call-btn.in-call{background:linear-gradient(150deg,#ff5a4e,#d92c1e);color:#fff}
+  .call-pill{
+    display:flex;align-items:center;gap:8px;background:rgba(255,138,30,.12);border:1px solid var(--line);
+    color:var(--pale);border-radius:999px;padding:7px 15px;font-weight:700;font-size:16px;min-height:40px;
+  }
+  .call-pill svg{width:18px;height:18px}
+  .call-pill.in-call{background:linear-gradient(150deg,#ff5a4e,#d92c1e);color:#fff;border-color:transparent}
+  .chat-head{flex-wrap:wrap}
+  .chat-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .call-bar{display:none;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(255,122,0,.09)}
+  .call-bar.on{display:flex}
+  .call-dot{flex:none;width:13px;height:13px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:callpulse 1.4s ease-in-out infinite}
+  @keyframes callpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
+  .call-info{flex:1;min-width:0}
+  .call-status{font-weight:700;font-size:18px;line-height:1.25;color:#fff}
+  .call-hint{color:var(--muted);font-size:15px;line-height:1.3}
+  .call-bar .ghost-btn{margin-top:0;flex:none}
+  .hangup-btn{
+    flex:none;display:flex;align-items:center;gap:8px;background:linear-gradient(150deg,#ff5a4e,#d92c1e);color:#fff;
+    border:1px solid transparent;border-radius:999px;padding:9px 17px;font-weight:700;font-size:16px;min-height:44px;
+  }
+  .hangup-btn svg{width:18px;height:18px;transform:rotate(135deg)}
+  .chip.call-chip{border-color:var(--orange);background:rgba(255,138,30,.16);color:#fff;font-weight:700}
+  body[data-state="pensando"] .spin-mid{animation-duration:9s}
+  @media (max-width:560px){
+    .call-bar{flex-wrap:wrap}
+    .call-info{flex-basis:calc(100% - 30px)}
+  }
+
+  /* ---------- sections ---------- */
+  section{margin-top:44px}
+  h2{font-family:"Orbitron",sans-serif;font-weight:700;font-size:clamp(21px,3.4vw,29px);letter-spacing:.05em;margin:0 0 6px}
+  h2 .n{color:var(--orange)}
+  .lead{color:var(--muted);margin:0 0 18px;font-size:18px;max-width:44em}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .card{padding:20px}
+  .card .step{font-family:"Orbitron",sans-serif;font-weight:900;font-size:34px;color:var(--orange);line-height:1;text-shadow:0 0 18px rgba(255,138,30,.5)}
+  .card h3{margin:12px 0 6px;font-size:21px;font-weight:700}
+  .card p{margin:0;color:var(--muted);font-size:17px}
+  .card p strong,.card li strong{color:var(--pale)}
+  .card ul{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:17px}
+  .card li{margin:4px 0}
+  .tag{display:inline-block;font-family:"Share Tech Mono",monospace;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);border:1px solid var(--line-soft);border-radius:999px;padding:3px 10px;margin-bottom:10px}
+  .cmd-list{display:flex;flex-wrap:wrap;gap:8px}
+  footer{margin-top:52px;border-top:1px solid var(--line-soft);padding-top:18px;color:var(--dim);font-size:16px;display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between}
+  footer .mono{font-family:"Share Tech Mono",monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+  @media (max-width:820px){
+    .wrap{padding:20px 14px 44px}
+    .grid{grid-template-columns:1fr}
+    .clockbox{text-align:left}
+    .chat-panel{min-height:520px}
+    .msgs{max-height:52vh}
+    .msg{max-width:92%}
+    .composer{position:sticky;bottom:0;padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .spin-slow,.spin-rev,.spin-mid,.pulse,.icon-btn.listening{animation:none}
+    html{scroll-behavior:auto}
+    .call-dot{animation:none}
+  }
+</style>
+</head>
+<body data-state="espera">
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1 class="hello">Hola<span class="dot">.</span></h1>
+      <p class="sub">Soy <strong>Jarvis de Phisma</strong>, tu asistente en la web. Pregúntame lo que sea: tengo <strong>IA integrada</strong> para conversar y responder, además de la hora, temporizadores y cuentas al instante. Escríbeme, pulsa el micrófono o <strong>llámame por voz</strong> y hablamos por turnos; te respondo por escrito y con voz, sin registrarte.</p>
+    </div>
+    <div class="clockbox" aria-hidden="true">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="dateLine">—</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Núcleo -->
+    <div class="panel core-panel">
+      <div class="core-wrap" aria-hidden="true">
+        <svg viewBox="0 0 300 300" fill="none">
+          <circle cx="150" cy="150" r="146" stroke="rgba(255,150,50,.18)" stroke-width="1"/>
+          <g class="ring spin-slow">
+            <circle cx="150" cy="150" r="136" stroke="#ff8a1e" stroke-width="2" stroke-dasharray="4 14" opacity=".75"/>
+          </g>
+          <g class="ring spin-rev">
+            <circle cx="150" cy="150" r="118" stroke="#ffb347" stroke-width="7" stroke-dasharray="70 26 18 26" opacity=".8"/>
+          </g>
+          <g class="ring spin-mid">
+            <circle cx="150" cy="150" r="99" stroke="#ff8a1e" stroke-width="2.5" stroke-dasharray="150 46 40 46" opacity=".95"/>
+            <circle cx="150" cy="51" r="5" fill="#ffd9a8"/>
+          </g>
+          <circle cx="150" cy="150" r="84" stroke="rgba(255,180,90,.35)" stroke-width="1"/>
+          <circle class="pulse" cx="150" cy="150" r="72" fill="rgba(255,122,0,.13)" stroke="rgba(255,160,60,.65)" stroke-width="1.5"/>
+          <circle cx="150" cy="150" r="46" fill="rgba(255,138,30,.16)"/>
+        </svg>
+        <div class="core-center">
+          <div class="core-name">JARVIS</div>
+          <div class="core-state" id="coreState">En espera</div>
+        </div>
+      </div>
+
+      <div class="status-rows">
+        <div class="srow"><span class="k">Estado</span><span class="v"><span class="dotok"></span>Activo</span></div>
+        <div class="srow"><span class="k">IA</span><span class="v" id="aiStatus"><span class="dotok"></span>Integrada · activa</span></div>
+        <div class="srow"><span class="k">Voz</span><span class="v">Jarvis · variante 3</span></div>
+        <div class="srow"><span class="k">Micrófono</span><span class="v" id="micStatus">Comprobando…</span></div>
+      </div>
+      <button class="call-btn" id="callBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span id="callBtnText">Llamar a Jarvis</span>
+      </button>
+      <button class="ghost-btn" id="voiceTest" type="button">Escuchar la voz</button>
+      <audio id="jarvisVoice" preload="none"></audio>
+
+      <div class="timer-box" id="timerBox" role="timer" aria-live="off">
+        <div class="timer-label" id="timerLabel">Temporizador</div>
+        <div class="timer-time" id="timerTime">00:00</div>
+        <div class="timer-note" id="timerNote"></div>
+        <button class="ghost-btn" id="timerCancel" type="button">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- Chat -->
+    <div class="panel chat-panel">
+      <div class="chat-head">
+        <span class="chat-title">Conversación</span>
+        <div class="chat-actions">
+          <button class="call-pill" id="callPill" type="button" aria-pressed="false" aria-label="Llamar a Jarvis por voz">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span id="callPillText">Llamar</span>
+          </button>
+          <button class="voice-toggle" id="voiceToggle" type="button" aria-pressed="true" aria-label="Activar o desactivar la voz de Jarvis">
+            <span class="pill" aria-hidden="true"></span><span id="voiceToggleText">Voz activada</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="call-bar" id="callBar" role="status" aria-live="polite">
+        <span class="call-dot" aria-hidden="true"></span>
+        <div class="call-info">
+          <div class="call-status" id="callStatus">En llamada con Jarvis</div>
+          <div class="call-hint" id="callHint">Habla ahora; cuando termines, te respondo y vuelvo a escucharte.</div>
+        </div>
+        <button class="ghost-btn" id="interruptBtn" type="button" style="display:none">Interrumpir y hablar</button>
+        <button class="hangup-btn" id="hangupBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          Colgar
+        </button>
+      </div>
+
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+
+      <div class="chips" id="chips" aria-label="Comandos rápidos"></div>
+      <p class="mic-note" id="micNote"></p>
+
+      <form class="composer" id="composer">
+        <button class="icon-btn" id="micBtn" type="button" aria-label="Hablar con Jarvis">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
+        </button>
+        <input id="input" type="text" autocomplete="off" enterkeyhint="send" placeholder="Escríbele a Jarvis… prueba «pon un temporizador de 5 minutos»" aria-label="Escribe un mensaje para Jarvis" />
+        <button class="icon-btn send" type="submit" aria-label="Enviar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <section aria-labelledby="h-comandos">
+    <h2 id="h-comandos">Qué sabe hacer aquí</h2>
+    <p class="lead">Con IA integrada para responder a tus preguntas —también en llamada por voz, hablando por turnos— y funciones fijas al instante para la hora, temporizadores y cuentas. Pulsa cualquier ejemplo para probarlo, o escribe tu propia pregunta arriba.</p>
+    <div class="cmd-list" id="cmdList"></div>
+  </section>
+
+
+
+  <footer>
+    <span>© 2027 Phisma. Todos los derechos reservados.</span>
+    <span class="mono">Jarvis de Phisma</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var msgs = document.getElementById("msgs");
+  var input = document.getElementById("input");
+  var form = document.getElementById("composer");
+  var micBtn = document.getElementById("micBtn");
+  var micNote = document.getElementById("micNote");
+  var coreState = document.getElementById("coreState");
+  var voiceToggle = document.getElementById("voiceToggle");
+  var voiceToggleText = document.getElementById("voiceToggleText");
+  var micStatus = document.getElementById("micStatus");
+  var voiceOn = true;
+  var audioCtx = null;
+  /* Llamada por voz: hablar por turnos (escuchar -> responder hablando
+     -> volver a escuchar) hasta que el usuario cuelga. */
+  var callActive = false;
+  var callPhase = "idle"; /* escuchando | pensando | hablando */
+  var callSession = 0;    /* invalida reintentos de escucha pendientes */
+
+  /* ---------- reloj ---------- */
+  var clockEl = document.getElementById("clock");
+  var dateEl = document.getElementById("dateLine");
+  function tickClock(){
+    var now = new Date();
+    function p(n){ return (n<10?"0":"")+n; }
+    clockEl.textContent = p(now.getHours())+":"+p(now.getMinutes())+":"+p(now.getSeconds());
+    dateEl.textContent = now.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  }
+  tickClock(); setInterval(tickClock,1000);
+
+  /* ---------- estado del núcleo ---------- */
+  function setState(state,label){
+    document.body.setAttribute("data-state",state);
+    coreState.textContent = label;
+  }
+
+  /* ---------- mensajes ---------- */
+  function addMsg(text,who){
+    var div = document.createElement("div");
+    div.className = "msg " + who;
+    if(who==="jarvis"){
+      var s = document.createElement("span"); s.className="who"; s.textContent="JARVIS";
+      div.appendChild(s);
+      div.appendChild(document.createTextNode(text));
+    } else {
+      div.textContent = text;
+    }
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
+  }
+
+  /* ---------- historial de la conversación ----------
+     Solo en memoria, durante esta visita: cada intercambio guarda el
+     mensaje del usuario y la respuesta de Jarvis (también las de las
+     funciones fijas), en el orden en que se enviaron. Al preguntar a
+     la IA se le pasan los últimos 10 mensajes anteriores, sin repetir
+     el mensaje actual, para que responda con contexto y no a ciegas. */
+  var conversation = [];
+  var HISTORY_LIMIT = 10;
+  var HISTORY_MAX_CHARS = 4000;
+  function capHistoryText(text){
+    text = String(text || "").trim();
+    return text.length > HISTORY_MAX_CHARS ? text.slice(0, HISTORY_MAX_CHARS) : text;
+  }
+  function pruneConversation(){
+    while(conversation.length > 60){
+      var idx = -1;
+      for(var i = 0; i < conversation.length; i++){
+        if(conversation[i].assistant){ idx = i; break; }
+      }
+      if(idx === -1) break;
+      conversation.splice(idx, 1);
+    }
+  }
+  function beginExchange(userText){
+    var exchange = { user: userText, assistant: null };
+    conversation.push(exchange);
+    pruneConversation();
+    return exchange;
+  }
+  function completeExchange(exchange, assistantText){
+    if(exchange) exchange.assistant = assistantText;
+  }
+  /* Avisos de Jarvis fuera de un intercambio (fin de temporizador…):
+     entran en el historial para que la IA sepa que ocurrieron. */
+  function recordAssistantNotice(text){
+    conversation.push({ user: "", assistant: text });
+    pruneConversation();
+  }
+  function historyPayload(exclude){
+    var flat = [];
+    conversation.forEach(function(exchange){
+      if(exchange === exclude) return;
+      if(exchange.user) flat.push({ role: "user", content: capHistoryText(exchange.user) });
+      if(exchange.assistant) flat.push({ role: "assistant", content: capHistoryText(exchange.assistant) });
+    });
+    /* Si un intercambio anterior quedó sin respuesta (error de la IA o
+       aún en curso), pueden quedar dos mensajes seguidos del mismo
+       rol: se unen en uno para que el historial alterne bien. */
+    var merged = [];
+    flat.forEach(function(m){
+      var last = merged[merged.length - 1];
+      if(last && last.role === m.role) last.content = capHistoryText(last.content + "\n" + m.content);
+      else merged.push({ role: m.role, content: m.content });
+    });
+    return merged.slice(-HISTORY_LIMIT);
+  }
+
+  /* ---------- voz: hablar ---------- */
+  var synth = window.speechSynthesis || null;
+  function pickVoice(){
+    if(!synth) return null;
+    var vs = synth.getVoices();
+    for(var i=0;i<vs.length;i++){ if(/^es(-|_)?ES/i.test(vs[i].lang)) return vs[i]; }
+    for(var j=0;j<vs.length;j++){ if(/^es/i.test(vs[j].lang)) return vs[j]; }
+    return null;
+  }
+  if(synth && synth.onvoiceschanged !== undefined){ synth.onvoiceschanged = function(){}; }
+
+  /* Frases grabadas con la voz elegida (variante 3): texto exacto -> grabación.
+     Solo lo que cambia en cada momento (la hora exacta, una cuenta nueva,
+     un recordatorio con tus palabras) lo lee la voz del navegador. */
+  var CLIPS = {
+    "Voz activada.": "voz-activada",
+    "Buenos días. Dime qué necesitas: la hora, un temporizador, una cuenta, un chiste… o pulsa «Qué sabes hacer».": "saludo-dias",
+    "Buenas tardes. Dime qué necesitas: la hora, un temporizador, una cuenta, un chiste… o pulsa «Qué sabes hacer».": "saludo-tardes",
+    "Buenas noches. Dime qué necesitas: la hora, un temporizador, una cuenta, un chiste… o pulsa «Qué sabes hacer».": "saludo-noches",
+    "Temporizador cancelado.": "temporizador-cancelado",
+    "Se ha acabado el temporizador.": "temporizador-fin",
+    "Hecho, temporizador cancelado.": "cancelado-hecho",
+    "No hay ningún temporizador en marcha.": "sin-temporizador",
+    "Dime en cuánto tiempo, por ejemplo: «recuérdame en 10 minutos que mire el horno».": "recordatorio-pregunta",
+    "¿De cuánto lo pongo? Por ejemplo: «pon un temporizador de 5 minutos».": "temporizador-pregunta",
+    "Ha salido cara.": "cara",
+    "Ha salido cruz.": "cruz",
+    "Ha salido un 1.": "dado-1",
+    "Ha salido un 2.": "dado-2",
+    "Ha salido un 3.": "dado-3",
+    "Ha salido un 4.": "dado-4",
+    "Ha salido un 5.": "dado-5",
+    "Ha salido un 6.": "dado-6",
+    "¿Por qué los pájaros no usan Facebook? Porque ya tienen Twitter.": "chiste-1",
+    "¿Qué le dice un semáforo a otro? No me mires, que me estoy cambiando.": "chiste-2",
+    "¿Cómo se despiden los químicos? Ácido un placer.": "chiste-3",
+    "¿Qué hace una abeja en el gimnasio? Zum-ba.": "chiste-4",
+    "¿Por qué el libro de matemáticas estaba triste? Porque tenía muchos problemas.": "chiste-5",
+    "¿Qué le dice una iguana a su hermana gemela? Somos iguanitas.": "chiste-6",
+    "Soy Jarvis de Phisma, un asistente web. Puedes hablar conmigo por escrito o con el micrófono, sin vincular ninguna cuenta.": "quien-eres",
+    "Aquí sé: decirte la hora y la fecha, poner temporizadores y recordatorios, hacer cuentas («¿cuánto es 24 por 7?»), tirar una moneda o un dado, darte un número aleatorio y contarte un chiste.": "ayuda",
+    "De momento no pongo música aquí. Lo que sí hago: temporizadores y recordatorios, cuentas, la hora y la fecha, chistes y hablar contigo por voz.": "musica-no",
+    "Vale, me callo. La voz sigue activada para la próxima respuesta; si quieres apagarla del todo, pulsa «Voz activada» arriba.": "callate",
+    "Funcionando al cien por cien. ¿Y tú, qué necesitas?": "como-estas",
+    "De nada. Para eso estoy.": "gracias",
+    "Hasta luego. Aquí me quedo para cuando vuelvas.": "adios",
+    "Feliz año. Que este venga con buena música y partidas ganadas.": "feliz-ano",
+    "Eso todavía no lo sé hacer. Prueba con la hora, un temporizador de 5 minutos, una cuenta o un chiste, o pulsa «¿Qué sabes hacer?» para ver todo lo que sé.": "no-se",
+    "Eso no se puede: dividir entre cero no existe.": "division-cero",
+    "¿Qué repito?": "que-repito",
+    "Temporizador puesto: 30 segundos. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-30",
+    "Temporizador puesto: 1 minuto. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-60",
+    "Temporizador puesto: 2 minutos. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-120",
+    "Temporizador puesto: 3 minutos. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-180",
+    "Temporizador puesto: 5 minutos. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-300",
+    "Temporizador puesto: 10 minutos. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-600",
+    "Temporizador puesto: 15 minutos. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-900",
+    "Temporizador puesto: 20 minutos. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-1200",
+    "Temporizador puesto: 30 minutos. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-1800",
+    "Temporizador puesto: 1 hora. Lo ves contando junto al núcleo y te aviso al acabar.": "timer-3600",
+    "24 × 7 = 168.": "cuenta-24x7",
+    "150 ÷ 4 = 37,5.": "cuenta-150-4"
+  };
+  var voiceAudio = document.getElementById("jarvisVoice");
+  var speakToken = 0; /* al parar la voz, los callbacks viejos no disparan */
+  function stopVoice(){
+    speakToken++;
+    voiceAudio.onended = null;
+    voiceAudio.onerror = null;
+    try{ voiceAudio.pause(); }catch(e){}
+    if(synth) synth.cancel();
+  }
+  function markSpeaking(){
+    setState("hablando","Hablando");
+    if(callActive){
+      callPhase = "hablando";
+      updateCallStatus("Jarvis está hablando","Pulsa «Interrumpir y hablar» si quieres decir algo tú.");
+    }
+  }
+  function speakFallback(text, onDone){
+    var token = ++speakToken;
+    var settled = false;
+    function done(){
+      if(settled || token !== speakToken) return;
+      settled = true;
+      setState("espera","En espera");
+      if(onDone) onDone();
+    }
+    if(!synth){ done(); return; }
+    try{
+      synth.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-ES"; u.rate = 0.98; u.pitch = 0.85;
+      var v = pickVoice(); if(v) u.voice = v;
+      u.onstart = function(){ if(token === speakToken) markSpeaking(); };
+      u.onend = u.onerror = done;
+      markSpeaking();
+      synth.speak(u);
+      /* Algunos navegadores no disparan onend si la frase es muy larga
+         o la pestaña pierde el foco: red de seguridad para que la
+         llamada no se quede colgada esperando. */
+      var guardMs = Math.max(4000, text.length * 110);
+      setTimeout(done, guardMs);
+    }catch(e){ done(); }
+  }
+  function playClip(name, fallbackText, onDone){
+    stopVoice();
+    var token = speakToken;
+    markSpeaking();
+    var settled = false;
+    function fail(){
+      if(settled || token !== speakToken) return;
+      settled = true;
+      if(fallbackText) speakFallback(fallbackText, onDone);
+      else { setState("espera","En espera"); if(onDone) onDone(); }
+    }
+    voiceAudio.onended = function(){
+      if(settled || token !== speakToken) return;
+      settled = true;
+      setState("espera","En espera");
+      if(onDone) onDone();
+    };
+    voiceAudio.onerror = fail;
+    voiceAudio.src = "assets/voz/" + name + ".mp3";
+    var p = voiceAudio.play();
+    if(p && p.catch) p.catch(fail);
+  }
+  function speak(text, onDone){
+    if(!voiceOn){ if(onDone) onDone(); return; }
+    var clip = CLIPS[text];
+    if(clip) playClip(clip, text, onDone);
+    else { stopVoice(); speakFallback(text, onDone); }
+  }
+  /* Respuestas dinámicas de la IA: siempre con la voz del navegador. */
+  function speakBrowser(text, onDone){
+    if(!voiceOn){ if(onDone) onDone(); return; }
+    stopVoice();
+    speakFallback(text, onDone);
+  }
+  document.getElementById("voiceTest").addEventListener("click",function(){
+    if(callActive) return;
+    ensureAudio();
+    playClip("muestra", null);
+  });
+  voiceToggle.addEventListener("click",function(){
+    voiceOn = !voiceOn;
+    voiceToggle.setAttribute("aria-pressed", voiceOn ? "true" : "false");
+    voiceToggleText.textContent = voiceOn ? "Voz activada" : "Voz desactivada";
+    if(!voiceOn && callActive){ endCall(true); return; }
+    if(!voiceOn) stopVoice();
+    if(voiceOn) speak("Voz activada.");
+  });
+
+  /* ---------- voz: escuchar ---------- */
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var rec = null, listening = false;
+  var callBar = document.getElementById("callBar");
+  var callStatus = document.getElementById("callStatus");
+  var callHint = document.getElementById("callHint");
+  var callBtn = document.getElementById("callBtn");
+  var callBtnText = document.getElementById("callBtnText");
+  var callPill = document.getElementById("callPill");
+  var callPillText = document.getElementById("callPillText");
+  var interruptBtn = document.getElementById("interruptBtn");
+
+  function updateCallStatus(status, hint){
+    callStatus.textContent = status;
+    if(hint) callHint.textContent = hint;
+    interruptBtn.style.display = (callActive && callPhase === "hablando") ? "" : "none";
+  }
+  function updateCallUI(){
+    callBar.className = callActive ? "call-bar on" : "call-bar";
+    callBtn.className = callActive ? "call-btn in-call" : "call-btn";
+    callBtn.setAttribute("aria-pressed", callActive ? "true" : "false");
+    callBtnText.textContent = callActive ? "Colgar la llamada" : "Llamar a Jarvis";
+    callPill.className = callActive ? "call-pill in-call" : "call-pill";
+    callPill.setAttribute("aria-pressed", callActive ? "true" : "false");
+    callPill.setAttribute("aria-label", callActive ? "Colgar la llamada con Jarvis" : "Llamar a Jarvis por voz");
+    callPillText.textContent = callActive ? "Colgar" : "Llamar";
+    micStatus.textContent = callActive ? "En llamada" : (Rec ? "Micrófono listo" : "Sin micrófono en este navegador");
+    interruptBtn.style.display = (callActive && callPhase === "hablando") ? "" : "none";
+  }
+  function stopListening(){
+    listening = false;
+    micBtn.classList.remove("listening");
+    micBtn.setAttribute("aria-label","Hablar con Jarvis");
+    if(document.body.getAttribute("data-state")==="escuchando") setState("espera","En espera");
+  }
+  function beginRecognition(){
+    if(!rec) return false;
+    micNote.className = "mic-note";
+    try{
+      rec.start();
+      listening = true;
+      micBtn.classList.add("listening");
+      micBtn.setAttribute("aria-label","Dejar de escuchar");
+      setState("escuchando","Escuchando");
+      return true;
+    }catch(e){
+      listening = false;
+      return false;
+    }
+  }
+  function startCallListening(){
+    if(!callActive) return;
+    var session = callSession;
+    callPhase = "escuchando";
+    updateCallStatus("Escuchándote","Habla ahora; cuando termines, te respondo y vuelvo a escucharte.");
+    input.value = "";
+    /* Pequeña pausa: arrancar el reconocimiento justo al cerrarse el
+       anterior lanza error en algunos navegadores. */
+    setTimeout(function(){
+      if(!callActive || session !== callSession || callPhase !== "escuchando") return;
+      if(!beginRecognition()){
+        setTimeout(function(){
+          if(callActive && session === callSession && callPhase === "escuchando" && !listening) beginRecognition();
+        }, 700);
+      }
+    }, 260);
+  }
+  function continueCall(){
+    if(callActive) startCallListening();
+  }
+  function startCall(alreadyRecorded){
+    if(callActive) return;
+    ensureAudio();
+    if(!Rec){
+      micNote.textContent = "Este navegador no deja hablar por micrófono aquí, así que la llamada por voz no está disponible. Escríbeme en la caja de abajo y te respondo igual, también con voz.";
+      micNote.className = "mic-note on";
+      return;
+    }
+    if(!voiceOn){
+      voiceOn = true;
+      voiceToggle.setAttribute("aria-pressed","true");
+      voiceToggleText.textContent = "Voz activada";
+    }
+    stopVoice();
+    if(listening){ try{ rec.abort(); }catch(e){} stopListening(); }
+    callActive = true;
+    callSession++;
+    callPhase = "hablando";
+    updateCallUI();
+    updateCallStatus("En llamada con Jarvis","Conectando…");
+    var hello = greeting() + ". Te escucho: pregúntame lo que quieras.";
+    addMsg(hello,"jarvis");
+    if(!alreadyRecorded) recordAssistantNotice(hello);
+    speakBrowser(hello, continueCall);
+  }
+  function endCall(announce){
+    if(!callActive) return;
+    callActive = false;
+    callSession++;
+    callPhase = "idle";
+    if(rec){ try{ rec.abort(); }catch(e){} }
+    stopListening();
+    stopVoice();
+    setState("espera","En espera");
+    updateCallUI();
+    if(announce){
+      addMsg("Llamada terminada.","jarvis");
+      recordAssistantNotice("Llamada terminada.");
+    }
+  }
+  callBtn.addEventListener("click",function(){
+    if(callActive) endCall(true); else startCall(false);
+  });
+  callPill.addEventListener("click",function(){
+    if(callActive) endCall(true); else startCall(false);
+  });
+  document.getElementById("hangupBtn").addEventListener("click",function(){ endCall(true); });
+  interruptBtn.addEventListener("click",function(){
+    if(!callActive) return;
+    stopVoice();
+    startCallListening();
+  });
+
+  if(Rec){
+    micStatus.textContent = "Micrófono listo";
+    rec = new Rec();
+    rec.lang = "es-ES"; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onresult = function(ev){
+      var txt = "";
+      for(var i=0;i<ev.results.length;i++){ txt += ev.results[i][0].transcript; }
+      input.value = txt;
+      if(ev.results[ev.results.length-1].isFinal && txt.trim()){
+        var said = txt.trim();
+        listening = false;
+        micBtn.classList.remove("listening");
+        if(callActive){
+          callPhase = "pensando";
+          updateCallStatus("Pensando…","Un momento.");
+          setState("pensando","Pensando");
+          send(said, { onReplyDone: continueCall });
+        } else {
+          stopListening();
+          send(said);
+        }
+      }
+    };
+    rec.onerror = function(ev){
+      if(callActive){
+        if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+          endCall(false);
+          micNote.textContent = "El navegador no me ha dejado usar el micrófono, así que he colgado la llamada. Revisa el permiso del micrófono o escríbeme, que también funciona.";
+          micNote.className = "mic-note on";
+        }
+        /* "no-speech" / "aborted" / errores de red: onend reanuda la
+           escucha si seguimos en llamada y era nuestro turno. */
+        return;
+      }
+      stopListening();
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        micNote.textContent = "El navegador no me ha dejado usar el micrófono. Revisa el permiso del micrófono o escríbeme, que también funciona.";
+        micNote.className = "mic-note on";
+      } else if(ev.error === "no-speech"){
+        micNote.textContent = "No te he oído. Pulsa el micrófono otra vez y habla cerca del móvil.";
+        micNote.className = "mic-note on";
+      }
+    };
+    rec.onend = function(){
+      var wasListening = listening;
+      listening = false;
+      micBtn.classList.remove("listening");
+      if(callActive){
+        /* Silencio largo: el navegador cierra el reconocimiento y la
+           llamada sigue esperando a que hables. */
+        if(callPhase === "escuchando") startCallListening();
+        return;
+      }
+      if(wasListening) stopListening();
+    };
+  } else {
+    micStatus.textContent = "Sin micrófono en este navegador";
+    micBtn.disabled = true;
+    micNote.textContent = "Este navegador no deja hablar por micrófono aquí. Escríbeme en la caja de abajo y te respondo igual, también con voz.";
+    micNote.className = "mic-note on";
+  }
+  micBtn.addEventListener("click",function(){
+    if(callActive){
+      if(callPhase === "hablando"){ stopVoice(); startCallListening(); }
+      return;
+    }
+    if(!rec) return;
+    ensureAudio();
+    if(listening){ try{rec.stop();}catch(e){} stopListening(); return; }
+    stopVoice();
+    input.value = "";
+    beginRecognition();
+  });
+
+  /* ---------- sonido de aviso ---------- */
+  function ensureAudio(){
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  function beep(){
+    ensureAudio();
+    if(!audioCtx) return;
+    var t = audioCtx.currentTime;
+    [0,0.28,0.56].forEach(function(off){
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t+off);
+      g.gain.exponentialRampToValueAtTime(0.22, t+off+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+off+0.24);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t+off); o.stop(t+off+0.26);
+    });
+  }
+
+  /* ---------- temporizador ---------- */
+  var timerBox = document.getElementById("timerBox");
+  var timerTime = document.getElementById("timerTime");
+  var timerLabel = document.getElementById("timerLabel");
+  var timerNote = document.getElementById("timerNote");
+  var timerId = null, timerEnd = 0, timerWhat = "";
+  function fmt(ms){
+    var s = Math.max(0, Math.ceil(ms/1000));
+    var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+    function p(n){ return (n<10?"0":"")+n; }
+    return h>0 ? h+":"+p(m)+":"+p(ss) : p(m)+":"+p(ss);
+  }
+  function startTimer(seconds, what){
+    cancelTimer(true);
+    timerWhat = what || "";
+    timerEnd = Date.now() + seconds*1000;
+    timerLabel.textContent = timerWhat ? "Recordatorio" : "Temporizador";
+    timerNote.textContent = timerWhat ? ("«"+timerWhat+"»") : "";
+    timerBox.className = "timer-box on";
+    timerTime.textContent = fmt(seconds*1000);
+    timerId = setInterval(function(){
+      var left = timerEnd - Date.now();
+      timerTime.textContent = fmt(left);
+      if(left <= 0){
+        cancelTimer(true);
+        beep();
+        var msg = timerWhat ? ("Recordatorio: " + timerWhat + ".") : "Se ha acabado el temporizador.";
+        addMsg(msg,"jarvis"); recordAssistantNotice(msg);
+        if(callActive && callPhase !== "pensando"){
+          if(rec){ try{ rec.abort(); }catch(e){} }
+          listening = false;
+          callPhase = "hablando";
+          speak(msg, continueCall);
+        } else if(!callActive) {
+          speak(msg);
+        }
+      }
+    },250);
+  }
+  function cancelTimer(silent){
+    if(timerId){ clearInterval(timerId); timerId = null; }
+    timerBox.className = "timer-box";
+    if(!silent){ /* el mensaje lo pone quien llama */ }
+  }
+  document.getElementById("timerCancel").addEventListener("click",function(){
+    cancelTimer(true);
+    addMsg("Temporizador cancelado.","jarvis");
+    recordAssistantNotice("Temporizador cancelado.");
+  });
+
+  /* ---------- cerebro local ---------- */
+  function norm(s){
+    return s.toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .replace(/[¿?¡!.,;:]/g," ").replace(/\s+/g," ").trim();
+  }
+  var jokes = [
+    "¿Por qué los pájaros no usan Facebook? Porque ya tienen Twitter.",
+    "¿Qué le dice un semáforo a otro? No me mires, que me estoy cambiando.",
+    "¿Cómo se despiden los químicos? Ácido un placer.",
+    "¿Qué hace una abeja en el gimnasio? Zum-ba.",
+    "¿Por qué el libro de matemáticas estaba triste? Porque tenía muchos problemas.",
+    "¿Qué le dice una iguana a su hermana gemela? Somos iguanitas."
+  ];
+  var lastJoke = -1;
+  var wordNums = {un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,quince:15,veinte:20,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,media:0.5,medio:0.5};
+  function parseAmount(t){
+    var m = t.match(/(\d+(?:[.,]\d+)?)\s*(horas?|minutos?|min|segundos?|seg|s)\b/);
+    var value, unit;
+    if(m){ value = parseFloat(m[1].replace(",",".")); unit = m[2]; }
+    else {
+      var w = t.match(/\b(un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta|cuarenta|cincuenta|sesenta|media|medio)\s+(horas?|minutos?|segundos?)\b/);
+      if(!w) return null;
+      value = wordNums[w[1]]; unit = w[2];
+    }
+    var mult = /^h/.test(unit) ? 3600 : /^m/.test(unit) ? 60 : 1;
+    return Math.round(value*mult);
+  }
+  function humanTime(sec){
+    if(sec % 3600 === 0) return (sec/3600) + (sec===3600 ? " hora" : " horas");
+    if(sec % 60 === 0) return (sec/60) + (sec===60 ? " minuto" : " minutos");
+    if(sec > 60) return Math.floor(sec/60) + " minutos y " + (sec%60) + " segundos";
+    return sec + (sec===1 ? " segundo" : " segundos");
+  }
+  function greeting(){
+    var h = new Date().getHours();
+    if(h < 7) return "Buenas noches";
+    if(h < 13) return "Buenos días";
+    if(h < 21) return "Buenas tardes";
+    return "Buenas noches";
+  }
+
+  function brain(raw){
+    var t = norm(raw);
+    var now = new Date();
+
+    if(/^(hola|buenas|hey|que pasa|buenos dias|buenas tardes|buenas noches)\b/.test(t) || t === "jarvis"){
+      return greeting() + ". Dime qué necesitas: la hora, un temporizador, una cuenta, un chiste… o pulsa «Qué sabes hacer».";
+    }
+    if(/\b(que hora es|hora es|dime la hora|la hora)\b/.test(t)){
+      var hh = now.getHours(), mm = now.getMinutes();
+      return "Son las " + hh + ":" + (mm<10?"0":"") + mm + ".";
+    }
+    if(/\b(que dia es|fecha|dia de hoy|a que dia estamos)\b/.test(t)){
+      return "Hoy es " + now.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"}) + ".";
+    }
+    if(/\b(cancela|quita|para|deten|borra)\b.*\b(temporizador|recordatorio|cuenta atras)\b/.test(t)){
+      if(timerId){ cancelTimer(true); return "Hecho, temporizador cancelado."; }
+      return "No hay ningún temporizador en marcha.";
+    }
+    if(/\b(recuerdame|avisame|recuerda)\b/.test(t)){
+      var secR = parseAmount(t);
+      if(secR){
+        var what = raw.replace(/^.*?(recuerdame|avisame|recuerda)\s*/i,"")
+                      .replace(/\ben\s+(\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta)\s+(horas?|minutos?|segundos?)\b/i,"")
+                      .replace(/\bque\s+/i,"").trim();
+        startTimer(secR, what || "lo que me pediste");
+        return "Vale, en " + humanTime(secR) + " te aviso" + (what ? ": «" + what + "»" : "") + ". Deja esta página abierta para que suene.";
+      }
+      return "Dime en cuánto tiempo, por ejemplo: «recuérdame en 10 minutos que mire el horno».";
+    }
+    if(/\b(temporizador|cuenta atras|cuenta regresiva)\b/.test(t) || /\bpon\b.*\b(minutos?|segundos?|horas?)\b/.test(t)){
+      var sec = parseAmount(t);
+      if(sec){
+        startTimer(sec,"");
+        return "Temporizador puesto: " + humanTime(sec) + ". Lo ves contando junto al núcleo y te aviso al acabar.";
+      }
+      return "¿De cuánto lo pongo? Por ejemplo: «pon un temporizador de 5 minutos».";
+    }
+    if(/\b(cara o cruz|moneda)\b/.test(t)){
+      return Math.random() < 0.5 ? "Ha salido cara." : "Ha salido cruz.";
+    }
+    if(/\b(dado|tira un dado)\b/.test(t)){
+      return "Ha salido un " + (1 + Math.floor(Math.random()*6)) + ".";
+    }
+    var rnd = t.match(/numero aleatorio(?: entre (\d+) y (\d+))?/);
+    if(rnd){
+      var a = rnd[1] ? parseInt(rnd[1],10) : 1, b = rnd[2] ? parseInt(rnd[2],10) : 100;
+      if(b < a){ var tmp=a; a=b; b=tmp; }
+      return "Tu número entre " + a + " y " + b + ": " + (a + Math.floor(Math.random()*(b-a+1))) + ".";
+    }
+    var calc = t.match(/(-?\d+(?:[.,]\d+)?)\s*(mas|menos|por|entre|x|\*|\+|-|\/)\s*(-?\d+(?:[.,]\d+)?)/);
+    if(calc && /\b(cuanto es|calcula|cuanto da|suma|resta|multiplica|divide)\b/.test(t) || (calc && /^[\d\s.,+\-*\/x]+$/.test(t))){
+      var x = parseFloat(calc[1].replace(",",".")), y = parseFloat(calc[3].replace(",",".")), op = calc[2], r, sym;
+      if(op==="mas"||op==="+"){ r=x+y; sym="+"; }
+      else if(op==="menos"||op==="-"){ r=x-y; sym="−"; }
+      else if(op==="por"||op==="x"||op==="*"){ r=x*y; sym="×"; }
+      else { if(y===0) return "Eso no se puede: dividir entre cero no existe."; r=x/y; sym="÷"; }
+      var rr = Math.round(r*10000)/10000;
+      return x + " " + sym + " " + y + " = " + String(rr).replace(".",",") + ".";
+    }
+    if(/\b(chiste|hazme reir|cuentame algo gracioso)\b/.test(t)){
+      var i; do{ i = Math.floor(Math.random()*jokes.length); }while(i===lastJoke);
+      lastJoke = i; return jokes[i];
+    }
+    if(/\b(quien eres|como te llamas|tu nombre)\b/.test(t)){
+      return "Soy Jarvis de Phisma, un asistente web. Puedes hablar conmigo por escrito, con el micrófono o en llamada por voz, sin vincular ninguna cuenta.";
+    }
+    if(/\b(llamada|llamarte|hablar contigo por voz|modo llamada)\b/.test(t)){
+      return "Pulsa «Llamar a Jarvis» y hablamos por turnos: tú hablas, te respondo con voz y vuelvo a escucharte, hasta que pulses «Colgar».";
+    }
+    if(/\b(que sabes hacer|que puedes hacer|ayuda|comandos|para que sirves)\b/.test(t)){
+      return "Aquí sé: decirte la hora y la fecha, poner temporizadores y recordatorios, hacer cuentas («¿cuánto es 24 por 7?»), tirar una moneda o un dado, darte un número aleatorio y contarte un chiste.";
+    }
+    if(/\b(musica|cancion|ponme algo|reproduce)\b/.test(t)){
+      return "De momento no pongo música aquí. Lo que sí hago: temporizadores y recordatorios, cuentas, la hora y la fecha, chistes y hablar contigo por voz.";
+    }
+    if(/\b(callate|calla|silencio|para de hablar)\b/.test(t)){
+      stopVoice();
+      return "Vale, me callo. La voz sigue activada para la próxima respuesta; si quieres apagarla del todo, pulsa «Voz activada» arriba.";
+    }
+    if(/\b(como estas|que tal)\b/.test(t)){
+      return "Funcionando al cien por cien. ¿Y tú, qué necesitas?";
+    }
+    if(/\b(gracias)\b/.test(t)){
+      return "De nada. Para eso estoy.";
+    }
+    if(/\b(adios|hasta luego|nos vemos|chao)\b/.test(t)){
+      return "Hasta luego. Aquí me quedo para cuando vuelvas.";
+    }
+    if(/^repite\b/.test(t)){
+      var rest = raw.replace(/^.*?repite\s*/i,"").trim();
+      return rest ? rest : "¿Qué repito?";
+    }
+    if(/\bfeliz ano\b/.test(t)){
+      return "Feliz año. Que este venga con buena música y partidas ganadas.";
+    }
+    return null; /* sin función fija: responde la IA integrada */
+  }
+
+  /* ---------- enviar ---------- */
+  var AI_URL = "https://jarvis-web-ia-omega.vercel.app/api/chat";
+  var aiBusy = false;
+  function askAI(text, typing, exchange, onReplyDone){
+    aiBusy = true;
+    var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timeoutId = controller ? setTimeout(function(){ controller.abort(); }, 60000) : null;
+    fetch(AI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      /* El historial son los últimos 10 mensajes anteriores; el actual
+         va solo en "message", sin duplicarse dentro del historial. */
+      body: JSON.stringify({ message: text, history: historyPayload(exchange) }),
+      signal: controller ? controller.signal : undefined
+    }).then(function(res){
+      if(timeoutId) clearTimeout(timeoutId);
+      if(!res.ok){
+        var err = new Error("http " + res.status);
+        err.status = res.status;
+        throw err;
+      }
+      return res.json();
+    }).then(function(data){
+      aiBusy = false;
+      typing.remove();
+      var reply = data && typeof data.reply === "string" ? data.reply.trim() : "";
+      if(!reply) throw new Error("respuesta vacía");
+      completeExchange(exchange, reply);
+      addMsg(reply,"jarvis");
+      setState("espera","En espera");
+      /* Si colgó mientras pensaba, la respuesta queda escrita pero ya no suena. */
+      if(onReplyDone && !callActive) return;
+      speakBrowser(reply, onReplyDone);
+    }).catch(function(err){
+      aiBusy = false;
+      typing.remove();
+      /* El aviso de error no se guarda como respuesta en el historial
+         (no es algo que la IA haya dicho); la pregunta sí queda, para
+         que un «¿y eso?» posterior conserve su contexto. */
+      var notice = (err && err.status === 429)
+        ? "La IA ha alcanzado su límite de uso por ahora. Espera un poco y vuelve a preguntarme; mientras tanto sigo pudiendo decirte la hora, poner temporizadores y hacer cuentas."
+        : "La IA no está disponible ahora mismo. Vuelve a intentarlo en un momento; mientras tanto sigo pudiendo decirte la hora, poner temporizadores y hacer cuentas.";
+      addMsg(notice,"jarvis");
+      setState("espera","En espera");
+      if(onReplyDone && !callActive) return;
+      speakBrowser(notice, onReplyDone);
+    });
+  }
+  function send(text, opts){
+    ensureAudio();
+    addMsg(text,"me");
+    var exchange = beginExchange(text);
+    input.value = "";
+    var onReplyDone = opts && opts.onReplyDone ? opts.onReplyDone : null;
+    /* Escribir o pulsar un ejemplo en plena llamada también es un turno:
+       al terminar de responder, Jarvis vuelve a escuchar. */
+    if(callActive && !onReplyDone){
+      onReplyDone = continueCall;
+      if(rec && listening){ try{ rec.abort(); }catch(e){} }
+      listening = false;
+      micBtn.classList.remove("listening");
+    }
+    if(callActive){
+      callPhase = "pensando";
+      updateCallStatus("Pensando…","Un momento.");
+    }
+    /* «Llámame» escrito arranca la llamada; «cuelga» dicho en llamada la termina. */
+    var plain = norm(text);
+    if(!callActive && /^(llamame|quiero llamarte|llamada|modo llamada|llama a jarvis|inicia la llamada|empieza la llamada)$/.test(plain)){
+      completeExchange(exchange, greeting() + ". Te escucho: pregúntame lo que quieras.");
+      startCall(true);
+      return;
+    }
+    if(callActive && /^(cuelga|termina la llamada|fin de la llamada|adios|hasta luego)$/.test(plain)){
+      var bye = "Hasta luego. Ha sido un placer hablar contigo.";
+      completeExchange(exchange, bye);
+      addMsg(bye,"jarvis");
+      callPhase = "hablando";
+      speakBrowser(bye, function(){ endCall(false); });
+      return;
+    }
+    setState("pensando","Pensando");
+    var reply = brain(text);
+    if(reply !== null){
+      var typingFixed = addMsg("···","jarvis");
+      typingFixed.classList.add("typing");
+      setTimeout(function(){
+        typingFixed.remove();
+        completeExchange(exchange, reply);
+        addMsg(reply,"jarvis");
+        setState("espera","En espera");
+        if(onReplyDone && !callActive) return;
+        speak(reply, onReplyDone);
+      }, 420);
+      return;
+    }
+    if(aiBusy){
+      var busyMsg = "Un momento, estoy terminando de responder a lo anterior.";
+      completeExchange(exchange, busyMsg);
+      addMsg(busyMsg,"jarvis");
+      setState("espera","En espera");
+      if(onReplyDone && callActive) speakBrowser(busyMsg, onReplyDone);
+      return;
+    }
+    var typing = addMsg("Pensando…","jarvis");
+    typing.classList.add("typing");
+    askAI(text, typing, exchange, onReplyDone);
+  }
+  form.addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var v = input.value.trim();
+    if(v) send(v);
+  });
+
+  /* ---------- chips ---------- */
+  var quick = ["¿Qué hora es?","Pon un temporizador de 5 minutos","¿Cuánto es 24 por 7?","Explícame qué es un agujero negro","Cuéntame un chiste","¿Qué sabes hacer?"];
+  var chips = document.getElementById("chips");
+  var callChip = document.createElement("button");
+  callChip.type = "button"; callChip.className = "chip call-chip"; callChip.textContent = "Llamada por voz";
+  callChip.addEventListener("click",function(){
+    if(callActive) endCall(true); else startCall(false);
+  });
+  chips.appendChild(callChip);
+  quick.forEach(function(q){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = q;
+    b.addEventListener("click",function(){ send(q); });
+    chips.appendChild(b);
+  });
+  var commands = [
+    "¿Qué día es hoy?","Recuérdame en 10 minutos que mire el horno","Pon un temporizador de 30 segundos",
+    "¿Cuánto es 150 entre 4?","Tira un dado","Número aleatorio entre 1 y 50",
+    "¿Quién eres?","Dame una idea para cenar hoy","¿Cómo funciona la fotosíntesis?"
+  ];
+  var cmdList = document.getElementById("cmdList");
+  commands.forEach(function(q){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = "«" + q + "»";
+    b.addEventListener("click",function(){
+      window.scrollTo({top:0,behavior:"smooth"});
+      send(q);
+    });
+    cmdList.appendChild(b);
+  });
+
+  /* ---------- protección ---------- */
+  document.addEventListener("contextmenu",function(ev){ ev.preventDefault(); });
+  document.addEventListener("dragstart",function(ev){ ev.preventDefault(); });
+  document.addEventListener("selectstart",function(ev){
+    if(ev.target && ev.target.tagName !== "INPUT"){ ev.preventDefault(); }
+  });
+  ["copy","cut"].forEach(function(type){
+    document.addEventListener(type,function(ev){
+      if(ev.target && ev.target.tagName !== "INPUT"){ ev.preventDefault(); }
+    });
+  });
+  document.addEventListener("keydown",function(ev){
+    var k = (ev.key || "").toLowerCase();
+    if(k === "f12" || ((ev.ctrlKey || ev.metaKey) && (k === "u" || k === "s")) ||
+       ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && (k === "i" || k === "j" || k === "c"))){
+      ev.preventDefault();
+    }
+  });
+
+  /* ---------- saludo inicial ---------- */
+  addMsg(greeting() + ". Soy Jarvis de Phisma, con IA integrada: pregúntame lo que sea, o pídeme la hora, un temporizador o una cuenta. Escríbeme abajo, pulsa el micrófono o llámame por voz y hablamos por turnos.","jarvis");
+})();
+</script>
+</body>
+</html>
